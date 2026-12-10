@@ -91,6 +91,37 @@ app.get("/", (req, res) => {
   });
 });
 
+// The connector's public card (2026-12-10): what this connector is, its address and the key it
+// takes, for assistants and directories that look before connecting. Never a key; public by design.
+const SERVER_CARD = JSON.stringify({
+  $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  name: "ai.arvx/arvx",
+  title: "ARVX",
+  version: "1.0.0",
+  description: "ARVX reads two people, using the science of why partnerships last.",
+  websiteUrl: "https://developer.arvx.ai/",
+  remotes: [
+    {
+      type: "streamable-http",
+      url: "https://mcp.arvx.ai/mcp",
+      headers: [
+        { name: "x-arvx-key", description: "Your ARVX key. A person creates it at https://api.arvx.ai/account.", isRequired: false, isSecret: true },
+      ],
+    },
+  ],
+}, null, 2);
+const CARD_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET",
+  "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+  "Access-Control-Expose-Headers": "ETag",
+};
+app.options("/mcp/server-card", (_req, res) => res.set(CARD_HEADERS).sendStatus(204));
+app.get("/mcp/server-card", (_req, res) => {
+  res.set({ ...CARD_HEADERS, "Cache-Control": "public, max-age=3600", "Content-Type": "application/mcp-server-card+json; charset=utf-8" });
+  res.send(SERVER_CARD);
+});
+
 app.post("/mcp", async (req, res) => {
   const server = buildServer(keyFrom(req.headers));
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
