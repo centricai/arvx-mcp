@@ -16,7 +16,7 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "5mb" }));
 
 // Cloud Run keeps paths ending in "z" for itself, so the health address is /health.
-app.get("/health", (_req, res) => res.status(200).json({ status: "ok", service: "arvx-mcp", version: VERSION }));
+app.get("/health", (_req, res) => res.status(200).json({ status: "ok", service: "arvx-mcp" }));
 
 // A person who opens the address in a web browser gets a plain page saying what it is.
 // Assistants never ask for a web page, so their requests are unaffected.
@@ -141,6 +141,12 @@ app.post("/mcp", async (req, res) => {
 const notAllowed = (_req, res) => res.status(405).json({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null });
 app.get("/mcp", (req, res) => (wantsPage(req) ? sendPage(res) : notAllowed(req, res)));
 app.delete("/mcp", notAllowed);
+
+// OPTIONS on /mcp keeps answering with the methods it always listed.
+app.options("/mcp", (_req, res) => res.set("Allow", "POST,GET,HEAD,DELETE").status(200).send("POST,GET,HEAD,DELETE"));
+
+// Any other address: a plain answer that doesn't name the web framework (2026-12-21).
+app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 
 // A request too large or not JSON gets a plain answer, never a stack trace.
 app.use((err, _req, res, _next) => {
